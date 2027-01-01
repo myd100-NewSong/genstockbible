@@ -66,7 +66,7 @@ const SAMPLE_VERSES = [
 ];
 
 const DEFAULT_PRESET_SUFFIX =
-  'captured on 35mm film photography, natural Kodak Portra 400 grain, pin-sharp focus on main subject, authentic micro-textures and raw surface details, natural directional motion blur where appropriate, realistic lighting and shadows, anatomically accurate hands with five fingers, clean unbranded surfaces, no text, no logos, no watermarks, no painterly smudges, no AI smoothness, no artifacts';
+  'captured on 35mm film photography, natural Kodak Portra 400 grain, authentic micro-textures and raw surface details, realistic lighting and shadows, anatomically accurate hands with five fingers, clean unbranded surfaces, no text, no logos, no watermarks, no painterly smudges, no AI smoothness, no artifacts';
 
 const DEFAULT_OPTIONS: PromptOptions = {
   style: 'photorealistic',

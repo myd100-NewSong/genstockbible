@@ -14,6 +14,21 @@ export interface ImageApiResponse {
 const TEXT_MODEL = 'gemini-3.5-flash-lite';
 const IMAGE_MODEL = 'gemini-3.1-flash-lite-image';
 
+// 옵션과 상관없이 모든 프롬프트에 반영되는 규칙 (모델에게 주는 지시)
+const MANDATORY_RULES = `Step 1 - Create the space and background
+Step 2 - Place key materials
+Step 3 - Expressing details and adding special effects.
+Please write the prompt in 3 steps.perfect human hand, natural fingers.
+Please fill out the prompts according to the Nano Banana 2.1 and Pro optimization principles in the official guide.
+Prohibition on making images.
+pin-sharp focus from foreground to background, ultra-detailed raw stone texture, authentic coarse fabric grain, realistic skin pores, no artifact.
+Make it clear in 8k resolution. Make your face and hands anatomically clear and not distorted.
+Photorealistic, 8k resolution, shot on 35mm lens, commercial stock photo
+It is important to have 95% Adobe stock approval.`;
+
+// 최종 프롬프트 끝에 코드가 직접 붙이는 문구
+const MANDATORY_QUALITY = `Perfect human hand, natural fingers. Pin-sharp focus from foreground to background, ultra-detailed raw stone texture, authentic coarse fabric grain, realistic skin pores, no artifact. Make it clear in 8k resolution. Make your face and hands anatomically clear and not distorted. Photorealistic, 8k resolution, shot on 35mm lens, commercial stock photo.`;
+
 const DEFAULT_PRESET_SUFFIX =
   'captured on 35mm film photography, natural Kodak Portra 400 grain, pin-sharp focus on main subject, authentic micro-textures and raw surface details, natural directional motion blur where appropriate, realistic lighting and shadows, anatomically accurate hands with five fingers, clean unbranded surfaces, no text, no logos, no watermarks, no painterly smudges, no AI smoothness, no artifacts';
 
@@ -53,24 +68,20 @@ const getClient = () => {
 };
 
 function applyPresetToPrompt(prompt: string, opts: PromptOptions): string {
-  const base = prompt.trim().replace(/\s*--ar\s+\d+:\d+\s*$/i, '').trim();
-  if (!opts.applyDefaultPreset) {
-    return base;
+  const base = prompt.trim();
+  let suffix = '';
+  if (opts.applyDefaultPreset) {
+    suffix = (opts.presetSuffix || DEFAULT_PRESET_SUFFIX)
+      .replace(/\s*--ar\s+\d+:\d+\s*$/i, '')
+      // 전체 선명 초점 규칙과 충돌하는 이전 문구 제거
+      .replace(/natural directional motion blur where appropriate,\s*/i, '')
+      .replace(/pin-sharp focus on main subject,\s*/i, '')
+      .trim();
+    if (opts.includeVerseText) {
+      suffix = suffix.replace(/\bno text\s*,?\s*/gi, '').replace(/,\s*$/, '').trim();
+    }
   }
-
-  let suffix = (opts.presetSuffix || DEFAULT_PRESET_SUFFIX).replace(/\s*--ar\s+\d+:\d+\s*$/i, '').trim();
-  if (opts.includeVerseText) {
-    suffix = suffix.replace(/\bno text\s*,?\s*/gi, '').replace(/,\s*,/g, ',').replace(/,\s*$/, '').trim();
-  }
-
-  const normalizedBase = base.toLowerCase();
-  const normalizedSuffix = suffix.toLowerCase();
-  const combined =
-    suffix && !normalizedBase.includes(normalizedSuffix)
-      ? `${base}${base.endsWith(',') || base.endsWith('.') ? ' ' : ', '}${suffix}`
-      : base;
-
-  return `${combined} --ar ${opts.aspectRatio}`;
+  return `${[base, MANDATORY_QUALITY, suffix].filter(Boolean).join('\n\n')} --ar ${opts.aspectRatio}`;
 }
 
 const STOCK_RESPONSE_SCHEMA = {
@@ -183,7 +194,10 @@ ${
     : ''
 }
 
-Output strictly valid JSON matching the provided schema. Write step1Background, step2Subject, step3Details, promptKo, recommendedSettings.styleNote, avoidNotes, and editSuggestions.labelKo in clear, natural Korean. Write prompt, title, keywords, and editSuggestions.instructionEn in English.
+MANDATORY RULES (always apply, they override any conflicting guidance above):
+${MANDATORY_RULES}
+
+Output strictly valid JSON matching the provided schema. Write promptKo, recommendedSettings.styleNote, avoidNotes, and editSuggestions.labelKo in clear, natural Korean. Write step1Background, step2Subject, step3Details, prompt, title, keywords, and editSuggestions.instructionEn in English.
 `.trim();
 }
 
@@ -191,7 +205,16 @@ function parseModelJson(text: string, fallbackAspect: string, fallbackResolution
   const cleaned = text.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
   const parsed = JSON.parse(cleaned);
   const promptRaw = typeof parsed.prompt === 'string' ? parsed.prompt : '';
-  const finalPrompt = applyPresetToPrompt(promptRaw, opts);
+  const steps = [
+    ['Step 1 - Create the space and background', parsed.step1Background],
+    ['Step 2 - Place key materials', parsed.step2Subject],
+    ['Step 3 - Expressing details and adding special effects', parsed.step3Details],
+  ];
+  const hasAllSteps = steps.every(([, body]) => typeof body === 'string' && body.trim());
+  const scene = hasAllSteps
+    ? steps.map(([title, body]) => `${title}: ${String(body).trim()}`).join('\n\n')
+    : promptRaw;
+  const finalPrompt = applyPresetToPrompt(scene, opts);
 
   return {
     metadata: {
