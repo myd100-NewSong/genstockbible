@@ -13,6 +13,8 @@ import {
   generateOptimizedPrompt,
   refineOptimizedPrompt,
   generateBibleImage,
+  getApiKey,
+  saveApiKey,
 } from './services/geminiService';
 import {
   getHistory,
@@ -84,6 +86,7 @@ function escapeCsvCell(value: string): string {
 
 const App: React.FC = () => {
   const [verse, setVerse] = useState<string>('');
+  const [apiKey, setApiKey] = useState<string>(getApiKey);
   const [options, setOptions] = useState<PromptOptions>(DEFAULT_OPTIONS);
   const [stockData, setStockData] = useState<StockMetadata | null>(null);
   const [appState, setAppState] = useState<AppState>(AppState.IDLE);
@@ -331,6 +334,24 @@ const App: React.FC = () => {
             <p className="text-[15px] text-[#52525B] leading-relaxed">
               구절을 입력하면 공간·배경, 주요 소재, 디테일 효과의 3단계로 나누어 완벽한 스톡 이미지를 생성합니다.
             </p>
+          </div>
+
+          <div className="bg-white border border-[#E5E5E0] rounded-2xl p-5 space-y-2">
+            <label htmlFor="api-key" className="block text-xs font-semibold text-[#18181B]">
+              Gemini API 키 (이 브라우저에만 저장됩니다)
+            </label>
+            <input
+              id="api-key"
+              type="password"
+              autoComplete="off"
+              value={apiKey}
+              onChange={(e) => {
+                setApiKey(e.target.value);
+                saveApiKey(e.target.value);
+              }}
+              placeholder="Google AI Studio에서 발급한 키를 붙여넣으세요"
+              className="w-full rounded-lg border border-[#E5E5E0] bg-[#FAF9F7] px-3.5 py-2.5 text-sm"
+            />
           </div>
 
           <form

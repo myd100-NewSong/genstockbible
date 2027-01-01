@@ -11,7 +11,7 @@ export interface ImageApiResponse {
   modelUsed: string;
 }
 
-const TEXT_MODEL = 'gemini-2.5-flash';
+const TEXT_MODEL = 'gemini-3.5-flash-lite';
 const IMAGE_MODEL = 'gemini-3.1-flash-lite-image';
 
 const DEFAULT_PRESET_SUFFIX =
@@ -25,8 +25,30 @@ const STYLE_LABELS: Record<string, string> = {
   minimal_editorial: 'minimalist modern editorial photography (clean negative space, restrained color palette, calm architectural light)',
 };
 
+const API_KEY_STORAGE = 'gemini_api_key';
+
+// 키는 코드에 넣지 않고 이 브라우저에만 저장합니다.
+export const getApiKey = (): string => {
+  try {
+    return localStorage.getItem(API_KEY_STORAGE) || '';
+  } catch {
+    return '';
+  }
+};
+
+export const saveApiKey = (key: string) => {
+  try {
+    localStorage.setItem(API_KEY_STORAGE, key.trim());
+  } catch {
+    // 저장이 막힌 브라우저에서는 무시
+  }
+};
+
 const getClient = () => {
-  const apiKey = (import.meta as any).env?.VITE_GEMINI_API_KEY || '';
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    throw new Error('Gemini API 키를 먼저 입력해 주세요.');
+  }
   return new GoogleGenAI({ apiKey });
 };
 
