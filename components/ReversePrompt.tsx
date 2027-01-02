@@ -1,3 +1,4 @@
+import { copyText } from '../services/copyText';
 import React, { useEffect, useRef, useState } from 'react';
 import { generateReversePrompt, ReversePromptResult } from '../services/geminiService';
 import { AspectRatioOption } from '../types';
@@ -100,7 +101,7 @@ export const ReversePrompt: React.FC = () => {
   };
 
   const copy = (text: string) =>
-    navigator.clipboard.writeText(text).then(
+    copyText(text).then(
       () => setMessage('복사했습니다.'),
       () => setMessage('복사하지 못했습니다. 글을 직접 선택해 주세요.')
     );

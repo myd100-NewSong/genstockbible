@@ -1,3 +1,4 @@
+import { copyText as copyWithToast } from './services/copyText';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Copy,
@@ -114,7 +115,14 @@ const App: React.FC = () => {
   }, []);
 
   const copyText = useCallback((key: string, text: string) => {
-    navigator.clipboard.writeText(text).then(() => {
+    copyWithToast(
+      text,
+      key === 'title'
+        ? '✓ 제목을 복사했습니다.'
+        : key === 'keywords'
+          ? '✓ 키워드를 복사했습니다.'
+          : undefined
+    ).then(() => {
       setCopiedKey(key);
       if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
       copyTimerRef.current = window.setTimeout(() => setCopiedKey(null), 1800);

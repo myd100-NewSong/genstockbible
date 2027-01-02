@@ -1,3 +1,4 @@
+import { copyText } from '../services/copyText';
 import React, { useState } from 'react';
 
 const STORAGE_KEY = 'flow_prompt_template';
@@ -38,7 +39,7 @@ export const FlowPanel: React.FC = () => {
   };
 
   const copy = () => {
-    navigator.clipboard.writeText(text).then(
+    copyText(text).then(
       () => setStatus('복사했습니다. Flow에 이미지를 첨부하고 붙여넣으세요.'),
       () => setStatus('복사하지 못했습니다. 위 글을 직접 선택해 복사해 주세요.')
     );
