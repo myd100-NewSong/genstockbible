@@ -348,8 +348,6 @@ const App: React.FC = () => {
 
           <ReversePrompt />
 
-          <FlowPanel />
-
           <div className="bg-white border border-[#E5E5E0] rounded-2xl p-5 space-y-2">
             <label htmlFor="api-key" className="block text-xs font-semibold text-[#18181B]">
               Gemini API 키 (이 브라우저에만 저장됩니다)
@@ -579,6 +577,7 @@ const App: React.FC = () => {
                       ? '수정 반영 중...'
                       : '프롬프트 생성'}
                 </button>
+                <FlowPanel />
               </div>
             </div>
           </form>
