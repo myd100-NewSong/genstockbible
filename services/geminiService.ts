@@ -327,3 +327,68 @@ export const generateBibleImage = async (
 
   throw new Error('이미지 데이터가 반환되지 않았습니다.');
 };
+
+export interface ReversePromptResult {
+  summaryKo: string;
+  steps: { title: string; body: string }[];
+  fullPrompt: string;
+}
+
+export const generateReversePrompt = async (
+  imageBase64: string,
+  mimeType: string,
+  aspectRatio: AspectRatioOption
+): Promise<ReversePromptResult> => {
+  const ai = getClient();
+  const response = await ai.models.generateContent({
+    model: TEXT_MODEL,
+    contents: [
+      {
+        role: 'user',
+        parts: [
+          { inlineData: { mimeType, data: imageBase64 } },
+          {
+            text: `Analyze the attached sample image and write a Google Flow prompt in 3 steps that creates a SIMILAR scene: same mood, composition, lighting, palette and subject type, but an original image rather than a copy. Never name real people, artists, brands or characters, and leave out logos, watermarks and text. Use only materials and people that fit this image.
+
+${MANDATORY_RULES}
+
+Write step1, step2 and step3 in English, and summaryKo in Korean (one or two sentences describing the scene).`,
+          },
+        ],
+      },
+    ],
+    config: {
+      responseMimeType: 'application/json',
+      responseSchema: {
+        type: 'object' as any,
+        properties: {
+          summaryKo: { type: 'string' as any },
+          step1: { type: 'string' as any },
+          step2: { type: 'string' as any },
+          step3: { type: 'string' as any },
+        },
+        required: ['summaryKo', 'step1', 'step2', 'step3'],
+      },
+    },
+  });
+
+  const parsed = JSON.parse(response.text || '{}');
+  const titles = [
+    'Step 1 - Create the space and background',
+    'Step 2 - Place key materials',
+    'Step 3 - Expressing details and adding special effects',
+  ];
+  const steps = titles.map((title, i) => {
+    const body = String(parsed[`step${i + 1}`] || '').trim();
+    if (!body) {
+      throw new Error('3단계 결과가 완성되지 않았습니다. 다시 시도해 주세요.');
+    }
+    return { title, body };
+  });
+
+  return {
+    summaryKo: String(parsed.summaryKo || ''),
+    steps,
+    fullPrompt: `${steps.map((s) => `${s.title}: ${s.body}`).join('\n\n')}\n\n${MANDATORY_QUALITY} --ar ${aspectRatio}`,
+  };
+};

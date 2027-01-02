@@ -34,6 +34,7 @@ import {
 import { LoadingSpinner } from './components/LoadingSpinner';
 import { HistorySidebar } from './components/HistorySidebar';
 import { FlowPanel } from './components/FlowPanel';
+import { ReversePrompt } from './components/ReversePrompt';
 
 const STYLE_OPTIONS: { value: VisualStyle; label: string }[] = [
   { value: 'photorealistic', label: '포토리얼' },
@@ -336,6 +337,8 @@ const App: React.FC = () => {
               구절을 입력하면 공간·배경, 주요 소재, 디테일 효과의 3단계로 나누어 완벽한 스톡 이미지를 생성합니다.
             </p>
           </div>
+
+          <ReversePrompt />
 
           <FlowPanel />
 
